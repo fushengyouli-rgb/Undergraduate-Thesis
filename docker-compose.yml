@@ -1,0 +1,101 @@
+# ========================================
+# Docker Compose - 胎心监护系统完整部署
+# 轻量化设计，适合便携设备
+# ========================================
+
+version: '3.8'
+
+services:
+  # Java API 服务 (端口: 8080)
+  java-api:
+    build:
+      context: ./java-api
+      dockerfile: Dockerfile
+    container_name: fhr-java-api
+    ports:
+      - "8080:8080"
+    environment:
+      - JAVA_OPTS=-Xms256m -Xmx512m
+      - SPRING_PROFILES_ACTIVE=production
+      - PYTHON_ALGORITHM_BASE-URL=http://python-algo:5000
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/fhr_detection
+      - SPRING_DATA_REDIS_HOST=redis
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    networks:
+      - fhr-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/api/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # Python 算法服务 (端口: 5000)
+  python-algo:
+    build:
+      context: ./python-algorithm
+      dockerfile: Dockerfile
+    container_name: fhr-python-algo
+    ports:
+      - "5000:5000"
+    environment:
+      - OMP_NUM_THREADS=4
+      - MKL_NUM_THREADS=4
+    networks:
+      - fhr-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # MySQL 数据库 (端口: 3306)
+  mysql:
+    image: mysql:8.0
+    container_name: fhr-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: fhr_detection
+      MYSQL_USER: fhr_user
+      MYSQL_PASSWORD: fhr_pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./java-api/src/main/resources/db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    networks:
+      - fhr-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot123"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Redis 缓存 (端口: 6379)
+  redis:
+    image: redis:7-alpine
+    container_name: fhr-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - fhr-network
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+
+networks:
+  fhr-network:
+    driver: bridge
+
+volumes:
+  mysql-data:
+  redis-data:

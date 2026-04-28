@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "与 ISO 11073-10407 语义对齐的示例负载（字段名可按学校格式微调）；供虚拟设备与 Java POST /api/v1/telemetry 使用。",
+  "deviceId": "sim-fhr-001",
+  "timeSeriesId": "ts-2026-04-05T10-00-00Z",
+  "observationTimeUtc": "2026-04-05T10:00:00Z",
+  "samplingRateHz": 4,
+  "fhrBpm": 142,
+  "fhrSignalQuality": 0.92,
+  "maternalHeartRateBpm": null,
+  "uterineContraction": {
+    "present": false,
+    "intensityRelative": null
+  },
+  "gestationalAgeWeeks": 39,
+  "notes": "1 Hz 上报时可只传当前秒瞬时 fhrBpm；高采样窗口可改为 fhrSamples 数组"
+}

@@ -1,0 +1,6 @@
+{
+  "files.encoding": "utf8",
+  "terminal.integrated.defaultProfile.windows": "Command Prompt",
+  "java.compile.nullAnalysis.mode": "automatic",
+  "java.configuration.updateBuildConfiguration": "interactive"
+}

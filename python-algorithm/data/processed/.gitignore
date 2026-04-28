@@ -1,0 +1,3 @@
+# 运行 scripts/build_manifest.py 后生成；体积与路径因人而异，不提交版本库
+*
+!.gitignore

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>胎心监护异常检测系统 - 便携设备模拟</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+</head>
+<body>
+    <div class="container">
+        <!-- 顶部状态栏 -->
+        <header class="header">
+            <div class="header-left">
+                <h1>🏥 胎心监护异常检测系统</h1>
+                <span class="subtitle">便携设备模拟平台</span>
+            </div>
+            <div class="header-right">
+                <span class="status-indicator" id="systemStatus">
+                    <span class="dot"></span> 系统就绪
+                </span>
+            </div>
+        </header>
+
+        <!-- 数据流转可视化 -->
+        <div class="data-flow-visualization">
+            <div class="flow-step input-device">
+                <div class="step-icon">📊</div>
+                <div class="step-title">模拟输入设备</div>
+                <div class="step-desc">胎心监测仪</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step java-api">
+                <div class="step-icon">☕</div>
+                <div class="step-title">Java API 层</div>
+                <div class="step-desc">Spring Boot</div>
+                <div class="step-detail">
+                    <span th:if="${apiConnected}" class="badge success">已连接</span>
+                    <span th:unless="${apiConnected}" class="badge error">未连接</span>
+                </div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step python-algo">
+                <div class="step-icon">🐍</div>
+                <div class="step-title">Python 算法层</div>
+                <div class="step-desc">CNN-GRU 模型</div>
+                <div class="step-detail">
+                    <span th:if="${pythonConnected}" class="badge success">已连接</span>
+                    <span th:unless="${pythonConnected}" class="badge error">未连接</span>
+                </div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step output-device">
+                <div class="step-icon">📺</div>
+                <div class="step-title">模拟输出设备</div>
+                <div class="step-desc">诊断显示器</div>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="main-content">
+            <!-- 左侧：胎心曲线显示 -->
+            <div class="panel fhr-display">
+                <div class="panel-header">
+                    <h2>📈 胎心曲线显示</h2>
+                    <div class="panel-controls">
+                        <button id="btnGenerate" class="btn btn-primary">📊 生成模拟数据</button>
+                        <button id="btnStartSim" class="btn btn-success" disabled>▶ 开始模拟</button>
+                        <button id="btnStopSim" class="btn btn-danger" disabled>⏹ 停止</button>
+                        <button id="btnClear" class="btn btn-secondary">🗑 清空</button>
+                    </div>
+                </div>
+                <div class="curve-container">
+                    <canvas id="fhrCanvas"></canvas>
+                    <canvas id="ucCanvas"></canvas>
+                    <div class="curve-legend">
+                        <span class="legend-item fhr"><span class="line"></span>FHR (胎心率/bpm)</span>
+                        <span class="legend-item uc"><span class="line"></span>UC (宫缩压力)</span>
+                    </div>
+                </div>
+                <div class="curve-info">
+                    <div class="info-item">
+                        <label>样本数:</label>
+                        <span id="sampleCount">0</span>
+                    </div>
+                    <div class="info-item">
+                        <label>采样时长:</label>
+                        <span id="sampleDuration">0s</span>
+                    </div>
+                    <div class="info-item">
+                        <label>实时FHR:</label>
+                        <span id="realtimeFhr">-- bpm</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：控制面板 -->
+            <div class="panel control-panel">
+                <div class="panel-header">
+                    <h2>⚙️ 控制面板</h2>
+                </div>
+                
+                <!-- 上传分析 -->
+                <div class="control-section">
+                    <h3>📤 数据上传与分析</h3>
+                    <button id="btnUploadAnalyze" class="btn btn-primary btn-block" disabled>
+                        上传并触发分析
+                    </button>
+                    <div class="status-display">
+                        <div class="status-row">
+                            <span class="label">状态:</span>
+                            <span id="analysisStatus" class="value">--</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="label">RecordId:</span>
+                            <span id="recordIdDisplay" class="value mono">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 分析结果 -->
+                <div class="control-section result-section" id="resultSection" style="display: none;">
+                    <h3>📋 分析结果</h3>
+                    <div class="result-card" id="resultCard">
+                        <div class="risk-level" id="riskLevel">--</div>
+                        <div class="confidence-row">
+                            <span>置信度:</span>
+                            <span id="confidenceValue">--</span>
+                        </div>
+                        <div class="detail-row">
+                            <span>详情:</span>
+                            <span id="resultDetail">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 链路追踪 -->
+                <div class="control-section">
+                    <h3>🔍 链路追踪</h3>
+                    <div class="trace-log" id="traceLog">
+                        <div class="trace-item empty">等待数据传输...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 底部：性能指标 -->
+        <div class="metrics-bar">
+            <div class="metric">
+                <span class="metric-label">参数量</span>
+                <span class="metric-value" th:text="${modelParams}">93,602</span>
+                <span class="metric-unit">≤10万</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">推理时间</span>
+                <span class="metric-value" th:text="${inferTime}">~50</span>
+                <span class="metric-unit">ms</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">API延迟</span>
+                <span class="metric-value" id="apiLatency">--</span>
+                <span class="metric-unit">ms</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">双通道</span>
+                <span class="metric-value">✓</span>
+                <span class="metric-unit">FHR+UC</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">临床特征</span>
+                <span class="metric-value">5维</span>
+                <span class="metric-unit">特征</span>
+            </div>
+        </div>
+    </div>
+
+    <script th:src="@{/js/fhr-simulator.js}"></script>
+</body>
+</html>

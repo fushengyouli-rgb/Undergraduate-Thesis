@@ -1,0 +1,21 @@
+# 数据集
+ctu-chb-intrapartum-cardiotocography-database-1.0.0/
+python-algorithm/ctu-chb-intrapartum-cardiotocography-database-1.0.0/
+data/
+
+# 模型
+*.h5
+*.pth
+*.pkl
+models/
+
+# 缓存
+__pycache__/
+*.pyc
+*.class
+target/
+*.jar
+
+# IDE
+.idea/
+.vscode/

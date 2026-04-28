@@ -1,0 +1,12 @@
+{
+  "filter": "median+savgol",
+  "window": 256,
+  "features": [
+    "baseline",
+    "short_var",
+    "long_var",
+    "accel",
+    "decel"
+  ],
+  "threshold": 0.42466771602630615
+}
